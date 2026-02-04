@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no"/>
+  <title>Question 💖</title>
+  <style>
+    :root{
+      --pink:#ff3f87; --pink2:#ff85b7; --ink:#1f1f1f;
+      --card:rgba(255,255,255,.82);
+      --shadow:0 22px 60px rgba(0,0,0,.12);
+      --glass: blur(10px);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; height:100vh; overflow:hidden;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--ink);
+      background:
+        radial-gradient(circle at 15% 10%, #f2f7ff, transparent 45%),
+        radial-gradient(circle at 80% 20%, #ffe0ee, transparent 46%),
+        linear-gradient(135deg, #fff1f7, #ffffff);
+      display:grid; place-items:center;
+    }
+
+    /* little floating background emojis */
+    .bg{ position:fixed; inset:0; pointer-events:none; opacity:.45; }
+    .bg span{
+      position:absolute; font-size:18px;
+      animation: up linear infinite;
+      filter: drop-shadow(0 10px 12px rgba(0,0,0,.10));
+    }
+    @keyframes up{
+      from{ transform: translateY(18vh); opacity:0; }
+      10%{ opacity:1; }
+      to{ transform: translateY(-120vh); opacity:0; }
+    }
+
+    .card{
+      width:min(560px, 92vw);
+      border-radius:26px;
+      background:var(--card);
+      border:1px solid rgba(255,63,135,.18);
+      backdrop-filter: var(--glass);
+      box-shadow: var(--shadow);
+      padding:18px;
+      text-align:center;
+      position:relative;
+    }
+    .badge{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:8px 12px; border-radius:999px;
+      background:rgba(255,63,135,.10);
+      border:1px solid rgba(255,63,135,.18);
+      font-weight:800; font-size:13px;
+    }
+    h1{ margin:10px 0 6px; font-size:26px; line-height:1.15; }
+    p{ margin:0 0 12px; opacity:.8; }
+
+    .btnArea{ position:relative; height:96px; margin-top:8px; }
+    button{
+      border:0; border-radius:999px;
+      padding:14px 18px;
+      font-size:16px;
+      font-weight:900;
+      cursor:pointer;
+      user-select:none;
+      box-shadow:0 12px 20px rgba(0,0,0,.10);
+      transition: transform .12s ease, filter .12s ease, opacity .2s ease;
+      touch-action: manipulation;
+    }
+    button:active{ transform: scale(.98); }
+    #yes{
+      position:absolute; left:12px; top:14px;
+      color:white;
+      background: linear-gradient(135deg, var(--pink), var(--pink2));
+    }
+    #no{
+      position:absolute; right:12px; top:14px;
+      background:#f0f0f0; color:#444;
+    }
+    #line{ min-height:28px; font-weight:900; margin-top:10px; }
+    .tiny{ font-size:12px; opacity:.65; }
+
+    /* Glitch overlay */
+    .glitch{
+      position:fixed; inset:0; display:none;
+      background: rgba(0,0,0,.25);
+      backdrop-filter: blur(8px);
+      z-index: 10;
+    }
+    .glitch.on{ display:block; }
+    .glitch::before, .glitch::after{
+      content:"";
+      position:absolute; inset:-20px;
+      background:
+        repeating-linear-gradient(0deg, rgba(255,255,255,.06), rgba(255,255,255,.06) 2px, transparent 2px, transparent 6px);
+      animation: flicker .22s infinite;
+      mix-blend-mode: overlay;
+    }
+    .glitch::after{
+      background:
+        repeating-linear-gradient(90deg, rgba(255,63,135,.10), rgba(255,63,135,.10) 2px, transparent 2px, transparent 7px);
+      animation: flicker .18s infinite reverse;
+      opacity:.6;
+    }
+    @keyframes flicker{
+      0%{ transform: translate(0,0); opacity:.25; }
+      50%{ transform: translate(6px,-3px); opacity:.45; }
+      100%{ transform: translate(-4px,2px); opacity:.30; }
+    }
+
+    /* Game screen */
+    .game{
+      position:fixed; inset:0; display:none;
+      z-index: 12;
+      padding: 14px;
+    }
+    .game.show{ display:block; }
+    .hud{
+      width:min(680px, 96vw);
+      margin: 0 auto 10px;
+      background: rgba(255,255,255,.78);
+      border:1px solid rgba(255,63,135,.18);
+      backdrop-filter: var(--glass);
+      box-shadow: var(--shadow);
+      border-radius:18px;
+      padding: 12px 12px;
+      display:flex; gap:10px; align-items:center; justify-content:space-between;
+      flex-wrap:wrap;
+    }
+    .pill{
+      padding:8px 12px; border-radius:999px;
+      background: rgba(255,63,135,.10);
+      border:1px solid rgba(255,63,135,.18);
+      font-weight:900; font-size:13px;
+      display:inline-flex; gap:8px; align-items:center;
+    }
+    .stage{
+      width:min(680px, 96vw);
+      height: min(560px, 74vh);
+      margin: 0 auto;
+      border-radius: 24px;
+      background: rgba(255,255,255,.62);
+      border:1px solid rgba(255,63,135,.18);
+      backdrop-filter: var(--glass);
+      box-shadow: var(--shadow);
+      position:relative;
+      overflow:hidden;
+      touch-action: none;
+    }
+    .goal{
+      position:absolute;
+      width: 92px; height: 92px;
+      border-radius: 22px;
+      right: 18px; bottom: 18px;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.95), rgba(255,255,255,.55));
+      border: 2px solid rgba(255,63,135,.35);
+      display:grid; place-items:center;
+      font-weight: 1000;
+      color: var(--pink);
+      box-shadow: 0 16px 30px rgba(0,0,0,.10);
+    }
+    .goal small{ display:block; font-weight:900; color:#666; font-size:10px; margin-top:-2px; }
+
+    .ball{
+      position:absolute;
+      width: 44px; height: 44px;
+      border-radius: 999px;
+      left: 18px; top: 18px;
+      display:grid; place-items:center;
+      font-size: 22px;
+      background: linear-gradient(135deg, var(--pink), var(--pink2));
+      color:white;
+      box-shadow: 0 18px 30px rgba(0,0,0,.16);
+      user-select:none;
+    }
+
+    /* Walls */
+    .wall{
+      position:absolute;
+      background: rgba(30,30,30,.18);
+      border: 1px solid rgba(0,0,0,.08);
+      border-radius: 16px;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.18);
+    }
+
+    /* Final overlay */
+    .overlay{
+      position:fixed; inset:0; display:none; place-items:center;
+      background: rgba(0,0,0,.28);
+      backdrop-filter: blur(10px);
+      z-index: 20;
+      padding: 16px;
+    }
+    .overlay.show{ display:grid; }
+    .modal{
+      width:min(520px, 92vw);
+      background: rgba(255,255,255,.90);
+      border-radius: 26px;
+      border:1px solid rgba(255,63,135,.18);
+      box-shadow: 0 22px 60px rgba(0,0,0,.18);
+      padding: 16px;
+      text-align:center;
+    }
+    .modal h2{ margin:4px 0 6px; font-size:26px; }
+    .modal p{ margin:0 0 12px; opacity:.85; }
+    .rowBtn{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+    .ghost{ background:#f2f2f2; color:#333; }
+    .pink{ background: linear-gradient(135deg, var(--pink), var(--pink2)); color:#fff; }
+
+    canvas#confetti{ position:fixed; inset:0; pointer-events:none; display:none; z-index: 30; }
+  </style>
+</head>
+<body>
+  <canvas id="confetti"></canvas>
+  <div class="bg" id="bg"></div>
+
+  <div class="card" id="home">
+    <div class="badge">🧪 Mode “pas oubliable”</div>
+    <h1>Est-ce que tu m’aimes ? 💖</h1>
+    <p>Choisis… mais l’univers a ses règles 😼</p>
+
+    <div class="btnArea" id="btnArea">
+      <button id="yes">Oui 😍</button>
+      <button id="no">Non 🙈</button>
+    </div>
+
+    <div id="line"></div>
+    <div class="tiny">Astuce : sur téléphone, le “Non” déclenche un mini-jeu à l’inclinaison.</div>
+  </div>
+
+  <div class="glitch" id="glitch"></div>
+
+  <div class="game" id="game">
+    <div class="hud">
+      <div class="pill">🎮 Mission: amène le cœur dans la zone <b>OUI</b></div>
+      <div class="pill">🧭 Contrôle: <span id="ctrl">incline le téléphone</span></div>
+      <div class="pill">⏳ Temps: <span id="t">15.0</span>s</div>
+    </div>
+
+    <div class="stage" id="stage">
+      <div class="goal" id="goal">OUI<br><small>ici</small></div>
+      <div class="ball" id="ball">💖</div>
+
+      <!-- walls (labyrinthe simple mais fun) -->
+      <div class="wall" style="left: 90px; top: 90px; width: 18px; height: 72%;"></div>
+      <div class="wall" style="left: 90px; top: 90px; width: 55%; height: 18px;"></div>
+      <div class="wall" style="left: 45%; top: 170px; width: 18px; height: 62%;"></div>
+      <div class="wall" style="left: 160px; top: 55%; width: 55%; height: 18px;"></div>
+      <div class="wall" style="left: 220px; top: 260px; width: 18px; height: 42%;"></div>
+      <div class="wall" style="left: 260px; top: 260px; width: 42%; height: 18px;"></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="modal">
+      <h2 id="ot">Yaaay 🎉💖</h2>
+      <p id="op">Tu as réussi la mission “anti-Non” 😼</p>
+      <div class="rowBtn">
+        <button class="pink" id="again">Rejouer 😈</button>
+        <button class="ghost" id="back">Retour</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // floating bg
+  const bg = document.getElementById("bg");
+  const em = ["💖","💘","💗","💕","💞","✨","🌸","❤️"];
+  for(let i=0;i<26;i++){
+    const s=document.createElement("span");
+    s.textContent=em[Math.floor(Math.random()*em.length)];
+    s.style.left=(Math.random()*100)+"vw";
+    s.style.fontSize=(14+Math.random()*20)+"px";
+    const d=7+Math.random()*11;
+    s.style.animationDuration=d+"s";
+    s.style.animationDelay=(-Math.random()*d)+"s";
+    bg.appendChild(s);
+  }
+
+  const home = document.getElementById("home");
+  const btnArea = document.getElementById("btnArea");
+  const yes = document.getElementById("yes");
+  const no = document.getElementById("no");
+  const line = document.getElementById("line");
+  const glitch = document.getElementById("glitch");
+
+  const game = document.getElementById("game");
+  const stage = document.getElementById("stage");
+  const ball = document.getElementById("ball");
+  const goal = document.getElementById("goal");
+  const ctrl = document.getElementById("ctrl");
+  const tEl = document.getElementById("t");
+
+  const overlay = document.getElementById("overlay");
+  const ot = document.getElementById("ot");
+  const op = document.getElementById("op");
+  const again = document.getElementById("again");
+  const back = document.getElementById("back");
+
+  let yesScale = 1;
+  let tries = 0;
+
+  function vibe(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
+
+  // make NO "feel dangerous" (but safe)
+  function panic(){
+    tries++;
+    vibe(18);
+
+    // move NO a bit (still)
+    const rect = btnArea.getBoundingClientRect();
+    const w = no.offsetWidth, h = no.offsetHeight;
+    const x = Math.random() * (rect.width - w);
+    const y = Math.random() * (rect.height - h);
+    no.style.left = x+"px";
+    no.style.top  = y+"px";
+    no.style.right = "auto";
+
+    yesScale = Math.min(yesScale + 0.18, 2.7);
+    yes.style.transform = `scale(${yesScale})`;
+    yes.style.filter = `brightness(${1 + (yesScale-1)*0.12})`;
+
+    const lines = [
+      "😳 Le “Non” vient de réveiller le mode panique…",
+      "⚠️ Système instable…",
+      "🧪 Test obligatoire: prouve que tu mérites le “Oui” 😼",
+      "😈 Ok. Mini-jeu. MAINTENANT."
+    ];
+    line.textContent = lines[Math.min(tries-1, lines.length-1)];
+
+    // after a couple touches -> launch game
+    if(tries >= 2) startGlitchToGame();
+  }
+
+  no.addEventListener("touchstart", (e)=>{ e.preventDefault(); panic(); }, {passive:false});
+  no.addEventListener("mouseenter", panic);
+
+  yes.addEventListener("click", ()=>{
+    line.textContent = "😼 Trop facile… on va quand même vérifier.";
+    startGlitchToGame();
+  });
+
+  function startGlitchToGame(){
+    glitch.classList.add("on");
+    vibe(35);
+    setTimeout(()=>{
+      glitch.classList.remove("on");
+      home.style.display="none";
+      game.classList.add("show");
+      startGame();
+    }, 520);
+  }
+
+  // --------- Maze game (tilt + touch fallback) ----------
+  let vx=0, vy=0, px=18, py=18;
+  let timer=null, time=15.0, running=false;
+
+  function resetBall(){
+    px=18; py=18; vx=0; vy=0;
+    ball.style.left = px+"px";
+    ball.style.top  = py+"px";
+  }
+
+  // read walls for collisions
+  function getWalls(){
+    return [...stage.querySelectorAll(".wall")].map(w=>{
+      const r = w.getBoundingClientRect();
+      return r;
+    });
+  }
+
+  function startGame(){
+    resetBall();
+    running=true;
+    time=15.0;
+    tEl.textContent = time.toFixed(1);
+
+    // detect orientation permission availability
+    ctrl.textContent = "incline le téléphone";
+    setupOrientation();
+
+    if(timer) clearInterval(timer);
+    timer=setInterval(()=>{
+      time -= 0.1;
+      if(time < 0) time = 0;
+      tEl.textContent = time.toFixed(1);
+      if(time <= 0) finish(false);
+    }, 100);
+
+    requestAnimationFrame(tick);
+  }
+
+  // fallback control: drag anywhere to move
+  let dragging=false, lastX=0, lastY=0;
+  stage.addEventListener("touchstart", (e)=>{
+    dragging=true;
+    const p = e.touches[0];
+    lastX=p.clientX; lastY=p.clientY;
+  }, {passive:true});
+  stage.addEventListener("touchmove", (e)=>{
+    if(!dragging) return;
+    const p = e.touches[0];
+    const dx = p.clientX-lastX;
+    const dy = p.clientY-lastY;
+    lastX=p.clientX; lastY=p.clientY;
+    // push velocity
+    vx += dx*0.02;
+    vy += dy*0.02;
+    ctrl.textContent = "glisse ton doigt";
+  }, {passive:true});
+  stage.addEventListener("touchend", ()=>{ dragging=false; }, {passive:true});
+
+  function setupOrientation(){
+    // iOS sometimes needs permission
+    const D = window.DeviceOrientationEvent;
+    if(!D) { ctrl.textContent="glisse ton doigt"; return; }
+
+    // If permission API exists, try it on first user gesture (we are already in a gesture path)
+    if(typeof D.requestPermission === "function"){
+      D.requestPermission().then(state=>{
+        if(state === "granted"){
+          window.addEventListener("deviceorientation", onOri, true);
+        }else{
+          ctrl.textContent="glisse ton doigt";
+        }
+      }).catch(()=>{
+        ctrl.textContent="glisse ton doigt";
+      });
+    }else{
+      window.addEventListener("deviceorientation", onOri, true);
+    }
+  }
+
+  function onOri(e){
+    // gamma: left/right, beta: front/back
+    const g = (e.gamma ?? 0); // -90..90
+    const b = (e.beta ?? 0);  // -180..180
+    // convert to acceleration
+    vx += (g/45) * 0.12;
+    vy += (b/45) * 0.12;
+  }
+
+  function tick(){
+    if(!running) return;
+
+    const stageRect = stage.getBoundingClientRect();
+    const ballSize = 44;
+    const maxX = stageRect.width - ballSize;
+    const maxY = stageRect.height - ballSize;
+
+    // friction
+    vx *= 0.96; vy *= 0.96;
+
+    px += vx*6;
+    py += vy*6;
+
+    // boundary clamp
+    if(px<0){ px=0; vx*=-0.4; vibe(8); }
+    if(py<0){ py=0; vy*=-0.4; vibe(8); }
+    if(px>maxX){ px=maxX; vx*=-0.4; vibe(8); }
+    if(py>maxY){ py=maxY; vy*=-0.4; vibe(8); }
+
+    // collisions with walls (simple AABB)
+    const ballRect = {
+      left: stageRect.left + px,
+      top: stageRect.top + py,
+      right: stageRect.left + px + ballSize,
+      bottom: stageRect.top + py + ballSize
+    };
+
+    const walls = getWalls();
+    for(const w of walls){
+      const hit = !(ballRect.right < w.left || ballRect.left > w.right || ballRect.bottom < w.top || ballRect.top > w.bottom);
+      if(hit){
+        // bounce away: decide axis by smaller overlap
+        const overlapX = Math.min(ballRect.right - w.left, w.right - ballRect.left);
+        const overlapY = Math.min(ballRect.bottom - w.top, w.bottom - ballRect.top);
+        if(overlapX < overlapY){
+          // push left/right
+          if(ballRect.left < w.left) px -= overlapX;
+          else px += overlapX;
+          vx *= -0.55;
+        }else{
+          if(ballRect.top < w.top) py -= overlapY;
+          else py += overlapY;
+          vy *= -0.55;
+        }
+        vibe(10);
+      }
+    }
+
+    // apply
+    ball.style.left = px+"px";
+    ball.style.top  = py+"px";
+
+    // goal check
+    const g = goal.getBoundingClientRect();
+    const b2 = {
+      left: stageRect.left + px,
+      top: stageRect.top + py,
+      right: stageRect.left + px + ballSize,
+      bottom: stageRect.top + py + ballSize
+    };
+    const win = !(b2.right < g.left || b2.left > g.right || b2.bottom < g.top || b2.top > g.bottom);
+    if(win) finish(true);
+
+    requestAnimationFrame(tick);
+  }
+
+  function finish(win){
+    running=false;
+    if(timer) clearInterval(timer);
+    if(win){
+      boomConfetti();
+      vibe(80);
+      ot.textContent = "Yaaay 🎉💖";
+      op.textContent = "Tu viens de débloquer le “OUI” légendaire 😼";
+    }else{
+      vibe(45);
+      ot.textContent = "Aïe 😹";
+      op.textContent = "Pas grave. Rejoue — tu vas y arriver.";
+    }
+    overlay.classList.add("show");
+  }
+
+  again.addEventListener("click", ()=>{
+    overlay.classList.remove("show");
+    startGame();
+  });
+
+  back.addEventListener("click", ()=>{
+    overlay.classList.remove("show");
+    game.classList.remove("show");
+    home.style.display="block";
+    line.textContent="";
+    tries=0; yesScale=1;
+    yes.style.transform="scale(1)";
+    yes.style.filter="none";
+    no.style.right="12px"; no.style.top="14px"; no.style.left="auto";
+  });
+
+  // -------- Confetti --------
+  const conf = document.getElementById("confetti");
+  const ctx = conf.getContext("2d");
+  let W=0,H=0,parts=[],anim=null,stopTimer=null;
+
+  function resizeConf(){ W=conf.width=innerWidth; H=conf.height=innerHeight; }
+  addEventListener("resize", resizeConf); resizeConf();
+
+  function boomConfetti(){
+    conf.style.display="block";
+    parts=[];
+    for(let i=0;i<240;i++){
+      parts.push({
+        x: W/2, y: H/2,
+        vx:(Math.random()-0.5)*15,
+        vy:(Math.random()-0.7)*17,
+        s: 3+Math.random()*5,
+        r: Math.random()*Math.PI
+      });
+    }
+    if(anim) cancelAnimationFrame(anim);
+    tickConf();
+
+    if(stopTimer) clearTimeout(stopTimer);
+    stopTimer=setTimeout(()=>{
+      parts=[]; conf.style.display="none";
+      ctx.clearRect(0,0,W,H);
+    }, 2300);
+  }
+
+  function tickConf(){
+    ctx.clearRect(0,0,W,H);
+    for(const p of parts){
+      p.vy += 0.30;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.r += 0.18;
+      ctx.save();
+      ctx.translate(p.x,p.y);
+      ctx.rotate(p.r);
+      ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s);
+      ctx.restore();
+    }
+    anim = requestAnimationFrame(tickConf);
+  }
+</script>
+</body>
+</html>
